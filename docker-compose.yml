@@ -1,0 +1,34 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: mech-postgres
+    environment:
+      POSTGRES_DB: mechdb
+      POSTGRES_USER: mechuser
+      POSTGRES_PASSWORD: mechpassword
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mechuser -d mechdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build: .
+    container_name: mech-api
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/mechdb
+      SPRING_DATASOURCE_USERNAME: mechuser
+      SPRING_DATASOURCE_PASSWORD: mechpassword
+      JWT_SECRET: 404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
